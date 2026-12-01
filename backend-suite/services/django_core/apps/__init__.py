@@ -1,0 +1,1 @@
+"""TelcoSure Django domain applications package."""  # WHY: Marks `apps/` as a regular Python package for reliable `apps.<name>` imports across workers/WSGI. | DOES: Package marker docstring for `apps`. | HOW: Loaded automatically when importing `apps.*`. | NEXT: Add `apps/core/` config and RBAC permissions.

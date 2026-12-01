@@ -1,0 +1,1 @@
+"""Django custom management commands package."""  # WHY: Marks `commands/` as a Python package for `seed_telcosure.py`. | DOES: Package marker for `apps.core.management.commands`. | HOW: Scanned by `django.core.management.find_commands`. | NEXT: Implement `seed_telcosure.py`.

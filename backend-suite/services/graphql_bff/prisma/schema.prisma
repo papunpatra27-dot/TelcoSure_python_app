@@ -1,0 +1,54 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Subscriber {
+  subscriberId   String   @id @map("subscriber_id") @db.VarChar(64)
+  imsiHash       String   @unique @map("imsi_hash") @db.VarChar(128)
+  msisdnMasked   String   @map("msisdn_masked") @db.VarChar(32)
+  planTier       String   @map("plan_tier") @db.VarChar(48)
+  homeRegion     String   @map("home_region") @db.VarChar(24)
+  roamingEnabled Boolean  @default(true) @map("roaming_enabled")
+  monthlyQuotaGb Int      @default(100) @map("monthly_quota_gb")
+  policies       Policy[]
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([homeRegion, planTier], map: "idx_sub_region_tier")
+  @@map("telecom_subscribers")
+}
+
+model Policy {
+  policyId         String       @id @map("policy_id") @db.VarChar(32)
+  subscriberId     String       @map("subscriber_id") @db.VarChar(64)
+  subscriber       Subscriber   @relation(fields: [subscriberId], references: [subscriberId])
+  productLine      String       @map("product_line") @db.VarChar(32)
+  coverageLimitUsd Decimal      @map("coverage_limit_usd") @db.Decimal(12, 2)
+  deductibleUsd    Decimal      @map("deductible_usd") @db.Decimal(10, 2)
+  active           Boolean      @default(true)
+  claims           Claim[]
+
+  @@index([productLine, active], map: "idx_policy_line_active")
+  @@map("insurance_policies")
+}
+
+model Claim {
+  claimId            String   @id @map("claim_id") @db.VarChar(32)
+  policyId           String   @map("policy_id") @db.VarChar(32)
+  policy             Policy   @relation(fields: [policyId], references: [policyId])
+  claimType          String   @map("claim_type") @db.VarChar(32)
+  claimedAmountUsd   Decimal  @map("claimed_amount_usd") @db.Decimal(12, 2)
+  internalReserveUsd Decimal  @default(0) @map("internal_reserve_usd") @db.Decimal(12, 2)
+  fraudRiskScore     Float    @default(0) @map("fraud_risk_score")
+  status             String   @db.VarChar(24)
+  mongoEvidenceId    String   @default("") @map("mongo_evidence_bundle_id") @db.VarChar(64)
+  temporalWorkflowId String   @default("") @map("temporal_workflow_id") @db.VarChar(96)
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  @@index([status, createdAt(sort: Desc)], map: "idx_claim_status_created")
+  @@map("insurance_claims")
+}

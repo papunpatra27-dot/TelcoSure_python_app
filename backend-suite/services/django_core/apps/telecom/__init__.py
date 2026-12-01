@@ -1,0 +1,1 @@
+"""Telecom Django app package (subscribers, 5G cell towers, CDR events, pgvector KB)."""  # WHY: Package marker for `apps.telecom`. | DOES: Marks directory as a Python package. | HOW: Loaded by Django app discovery. | NEXT: Define `TelecomConfig` in `apps.py`.

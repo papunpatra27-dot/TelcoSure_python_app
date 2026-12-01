@@ -1,0 +1,70 @@
+name: Meridian AWS EKS Infrastructure (Terraform)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "infra/terraform/**"
+  pull_request:
+    paths:
+      - "infra/terraform/**"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Run terraform apply"
+        type: boolean
+        default: false
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  TF_WORKING_DIR: infra/terraform
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.TF_WORKING_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Terraform Format, Init & Validate
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false
+          terraform validate
+
+      - name: Check AWS Terraform OIDC Configuration
+        id: aws-check
+        env:
+          AWS_TERRAFORM_OIDC_ROLE: ${{ secrets.AWS_TERRAFORM_OIDC_ROLE }}
+        run: |
+          if [ -n "$AWS_TERRAFORM_OIDC_ROLE" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping live AWS plan/apply: configure repository secret AWS_TERRAFORM_OIDC_ROLE to provision EKS."
+          fi
+
+      - name: Configure AWS Credentials (OIDC)
+        if: steps.aws-check.outputs.enabled == 'true'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_TERRAFORM_OIDC_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Terraform Plan
+        if: steps.aws-check.outputs.enabled == 'true' && (github.event_name == 'pull_request' || inputs.apply == false)
+        run: terraform plan -no-color
+
+      - name: Terraform Apply
+        if: steps.aws-check.outputs.enabled == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.apply == true)
+        run: terraform apply -auto-approve -no-color

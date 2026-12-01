@@ -1,0 +1,1 @@
+"""Billing ledger Django app package (routed to Aurora MySQL)."""  # WHY: Marks `apps/billing_ledger/` as a proper Python package. | DOES: Package marker docstring. | HOW: Loaded when Django imports `apps.billing_ledger`. | NEXT: Define `BillingLedgerConfig` in `apps.py`.

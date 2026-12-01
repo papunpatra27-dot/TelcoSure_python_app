@@ -1,0 +1,1 @@
+"""Shared Django infrastructure package (DB routers, RBAC permissions, seed commands)."""  # WHY: Marks `apps/core/` as an explicit Python package. | DOES: Package marker for `apps.core`. | HOW: Imported before loading `routers` or `permissions`. | NEXT: Define `CoreConfig` in `apps/core/apps.py`.

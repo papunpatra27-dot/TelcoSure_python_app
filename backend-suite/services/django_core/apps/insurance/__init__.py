@@ -1,0 +1,1 @@
+"""Insurance Django app package (policies, claims, Celery MongoDB/MySQL settlement tasks)."""  # WHY: Package marker for `apps.insurance`. | DOES: Marks directory as a Python package. | HOW: Loaded by Django app discovery. | NEXT: Define `InsuranceConfig` in `apps.py`.

@@ -1,0 +1,28 @@
+{
+  "name": "@telcosure/graphql-bff",
+  "version": "2.4.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "prisma:generate": "prisma generate"
+  },
+  "dependencies": {
+    "@apollo/server": "^4.11.3",
+    "@prisma/client": "^6.1.0",
+    "dataloader": "^2.2.3",
+    "express": "^4.21.2",
+    "graphql": "^16.9.0",
+    "graphql-depth-limit": "^1.1.0",
+    "graphql-validation-complexity": "^0.3.2",
+    "ioredis": "^5.4.2",
+    "jose": "^5.9.6",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "prisma": "^6.1.0",
+    "typescript": "^5.7.2"
+  }
+}

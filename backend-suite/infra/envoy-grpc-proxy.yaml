@@ -1,0 +1,80 @@
+static_resources:
+  listeners:
+    - name: ingress_http_grpc
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 8080 }
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: telcosure_edge
+                http2_protocol_options: {}
+                route_config:
+                  name: telcosure_routes
+                  virtual_hosts:
+                    - name: backend
+                      domains: ["*"]
+                      routes:
+                        - match: { prefix: "/telcosure.v1." }
+                          route:
+                            cluster: fastapi_grpc_cluster
+                            timeout: 5s
+                            retry_policy:
+                              retry_on: "unavailable,reset,connect-failure"
+                              num_retries: 2
+                        - match: { prefix: "/graphql" }
+                          route: { cluster: graphql_bff_cluster, timeout: 10s }
+                        - match: { prefix: "/rag" }
+                          route: { cluster: ai_rag_cluster, timeout: 25s }
+                        - match: { prefix: "/api/v1/insurance/claims" }
+                          route: { cluster: django_core_cluster, timeout: 8s }
+                        - match: { prefix: "/" }
+                          route: { cluster: fastapi_http_cluster, timeout: 5s }
+                http_filters:
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+
+  clusters:
+    - name: fastapi_http_cluster
+      type: STRICT_DNS
+      lb_policy: LEAST_REQUEST
+      load_assignment:
+        cluster_name: fastapi_http_cluster
+        endpoints:
+          - lb_endpoints:
+              - endpoint: { address: { socket_address: { address: fastapi-gateway, port_value: 8000 } } }
+    - name: fastapi_grpc_cluster
+      type: STRICT_DNS
+      typed_extension_protocol_options:
+        envoy.extensions.upstreams.http.v3.HttpProtocolOptions:
+          "@type": type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions
+          explicit_http_config:
+            http2_protocol_options: {}
+      load_assignment:
+        cluster_name: fastapi_grpc_cluster
+        endpoints:
+          - lb_endpoints:
+              - endpoint: { address: { socket_address: { address: fastapi-gateway, port_value: 50051 } } }
+    - name: django_core_cluster
+      type: STRICT_DNS
+      load_assignment:
+        cluster_name: django_core_cluster
+        endpoints:
+          - lb_endpoints:
+              - endpoint: { address: { socket_address: { address: django-core, port_value: 8001 } } }
+    - name: graphql_bff_cluster
+      type: STRICT_DNS
+      load_assignment:
+        cluster_name: graphql_bff_cluster
+        endpoints:
+          - lb_endpoints:
+              - endpoint: { address: { socket_address: { address: graphql-bff, port_value: 4000 } } }
+    - name: ai_rag_cluster
+      type: STRICT_DNS
+      load_assignment:
+        cluster_name: ai_rag_cluster
+        endpoints:
+          - lb_endpoints:
+              - endpoint: { address: { socket_address: { address: ai-rag-orchestrator, port_value: 8002 } } }

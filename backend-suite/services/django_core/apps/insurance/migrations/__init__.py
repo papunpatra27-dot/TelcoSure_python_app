@@ -1,0 +1,1 @@
+"""Django migrations package for insurance."""  # WHY: Required package marker for `apps.insurance.migrations`. | DOES: Allows Django `migrate` to discover `0001_initial`. | HOW: Package `__init__.py`. | NEXT: Define `0001_initial.py`.

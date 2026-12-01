@@ -1,0 +1,39 @@
+{
+  "type": "kafka",
+  "spec": {
+    "dataSchema": {
+      "dataSource": "telecom_cdr_realtime",
+      "timestampSpec": { "column": "ts_ms", "format": "millis" },
+      "dimensionsSpec": {
+        "dimensions": [
+          "region_code",
+          "slice_type",
+          "cell_tower_id",
+          { "name": "is_roaming", "type": "string" }
+        ]
+      },
+      "metricsSpec": [
+        { "type": "count", "name": "cdr_count" },
+        { "type": "longSum", "name": "total_bytes", "fieldName": "bytes_transferred" },
+        { "type": "longSum", "name": "total_duration_ms", "fieldName": "duration_ms" }
+      ],
+      "granularitySpec": {
+        "type": "uniform",
+        "segmentGranularity": "HOUR",
+        "queryGranularity": "MINUTE",
+        "rollup": true
+      }
+    },
+    "ioConfig": {
+      "topic": "telecom.cdr.raw.v1",
+      "consumerProperties": { "bootstrap.servers": "kafka-0:9092,kafka-1:9092" },
+      "taskCount": 4,
+      "replicas": 2,
+      "taskDuration": "PT1H"
+    },
+    "tuningConfig": {
+      "type": "kafka",
+      "maxRowsPerSegment": 5000000
+    }
+  }
+}

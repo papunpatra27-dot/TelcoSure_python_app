@@ -1,0 +1,1 @@
+"""Django migrations package for billing_ledger."""  # WHY: Django requires `migrations/` to be an importable Python package containing `__init__.py`. | DOES: Package marker for `apps.billing_ledger.migrations`. | HOW: Loaded by `manage.py migrate --database=billing_mysql`. | NEXT: Define `0001_initial.py`.

@@ -1,0 +1,1 @@
+"""Django custom management package marker."""  # WHY: Enables `python manage.py <cmd>` discovery inside `apps.core`. | DOES: Package marker for `apps.core.management`. | HOW: Imported by Django's command loader. | NEXT: Add `commands/__init__.py` and `seed_telcosure.py`.

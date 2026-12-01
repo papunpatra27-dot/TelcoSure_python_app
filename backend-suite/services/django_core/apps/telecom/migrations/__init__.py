@@ -1,0 +1,1 @@
+"""Django migrations package for telecom."""  # WHY: Required package marker for `apps.telecom.migrations`. | DOES: Enables Django `migrate` to load `0001_initial`. | HOW: Standard Python package `__init__.py`. | NEXT: Write `0001_initial.py`.

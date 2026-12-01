@@ -1,0 +1,102 @@
+syntax = "proto3";
+
+package telcosure.v1;
+
+option go_package = "github.com/telcosure/platform/gen/go/telcosure/v1;telcosurev1";
+
+import "google/protobuf/timestamp.proto";
+
+// High-throughput gRPC service for Telecom CDR rating & 5G network slicing
+service TelecomGatewayService {
+  rpc IngestCDRBatch (IngestCDRBatchRequest) returns (IngestCDRBatchResponse);
+  rpc StreamTelemetry (stream NetworkTelemetryFrame) returns (stream TelemetryAlert);
+  rpc GetSubscriberUsage (GetSubscriberUsageRequest) returns (SubscriberUsageResponse);
+}
+
+// High-throughput gRPC service for Insurance underwriting & real-time claims triage
+service InsuranceClaimsService {
+  rpc EvaluateClaimRisk (EvaluateClaimRiskRequest) returns (EvaluateClaimRiskResponse);
+  rpc VerifyPolicyCoverage (VerifyPolicyCoverageRequest) returns (VerifyPolicyCoverageResponse);
+}
+
+message CDRRecord {
+  string event_id = 1;
+  string subscriber_id = 2;
+  string imsi_hash = 3;
+  string cell_tower_id = 4;
+  string region_code = 5;
+  int64 duration_ms = 6;
+  int64 bytes_transferred = 7;
+  string slice_type = 8; // "eMBB" | "URLLC" | "mMTC"
+  bool is_roaming = 9;
+  google.protobuf.Timestamp recorded_at = 10;
+}
+
+message IngestCDRBatchRequest {
+  string batch_id = 1;
+  repeated CDRRecord records = 2;
+}
+
+message IngestCDRBatchResponse {
+  string batch_id = 1;
+  int32 accepted_count = 2;
+  int32 deduplicated_count = 3;
+  repeated string kafka_offsets = 4;
+}
+
+message NetworkTelemetryFrame {
+  string tower_id = 1;
+  double packet_loss_pct = 2;
+  double p99_latency_ms = 3;
+  int32 active_sessions = 4;
+}
+
+message TelemetryAlert {
+  string alert_id = 1;
+  string tower_id = 2;
+  string severity = 3;
+  string workflow_run_id = 4;
+}
+
+message GetSubscriberUsageRequest {
+  string subscriber_id = 1;
+  string billing_cycle = 2;
+}
+
+message SubscriberUsageResponse {
+  string subscriber_id = 1;
+  string plan_tier = 2;
+  int64 total_bytes_used = 3;
+  double estimated_charges_usd = 4;
+  bool roaming_cap_alert = 5;
+}
+
+message EvaluateClaimRiskRequest {
+  string claim_id = 1;
+  string policy_id = 2;
+  string claim_type = 3; // "AUTO" | "HEALTH" | "CYBER_TELECOM" | "PROPERTY"
+  double claimed_amount_usd = 4;
+  string incident_summary = 5;
+}
+
+message EvaluateClaimRiskResponse {
+  string claim_id = 1;
+  double fraud_risk_score = 2;
+  string recommendation = 3; // "AUTO_APPROVE" | "ADJUSTER_REVIEW" | "SIU_ESCALATION"
+  repeated string triggered_rules = 4;
+  string temporal_workflow_id = 5;
+}
+
+message VerifyPolicyCoverageRequest {
+  string policy_id = 1;
+  string incident_date_iso = 2;
+  string coverage_code = 3;
+}
+
+message VerifyPolicyCoverageResponse {
+  string policy_id = 1;
+  bool is_active = 2;
+  double coverage_limit_usd = 3;
+  double deductible_usd = 4;
+  repeated string exclusions = 5;
+}

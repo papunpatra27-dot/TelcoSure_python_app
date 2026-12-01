@@ -1,0 +1,54 @@
+directive @hasRole(roles: [Role!]!) on FIELD_DEFINITION
+
+enum Role {
+  PLATFORM_ADMIN
+  UNDERWRITER_LEAD
+  CLAIMS_ADJUSTER
+  TELECOM_NOC
+  CUSTOMER_READONLY
+}
+
+type Subscriber {
+  subscriberId: ID!
+  msisdnMasked: String!
+  imsiHash: String @hasRole(roles: [PLATFORM_ADMIN, TELECOM_NOC])
+  planTier: String!
+  homeRegion: String!
+  policies: [Policy!]!
+}
+
+type Policy {
+  policyId: ID!
+  productLine: String!
+  coverageLimitUsd: Float!
+  deductibleUsd: Float!
+  active: Boolean!
+  claims: [Claim!]!
+}
+
+type Claim {
+  claimId: ID!
+  claimType: String!
+  claimedAmountUsd: Float!
+  status: String!
+  fraudRiskScore: Float @hasRole(roles: [PLATFORM_ADMIN, UNDERWRITER_LEAD, CLAIMS_ADJUSTER])
+  internalReserveUsd: Float @hasRole(roles: [PLATFORM_ADMIN, UNDERWRITER_LEAD])
+  temporalWorkflowId: String
+  policy: Policy!
+}
+
+input SubmitClaimInput {
+  policyId: ID!
+  claimType: String!
+  claimedAmountUsd: Float!
+  incidentSummary: String!
+}
+
+type Query {
+  subscriber(subscriberId: ID!): Subscriber
+  claims(status: String, limit: Int = 25): [Claim!]!
+}
+
+type Mutation {
+  submitClaim(input: SubmitClaimInput!): Claim!
+}

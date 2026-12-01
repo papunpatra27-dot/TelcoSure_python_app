@@ -1,0 +1,1 @@
+"""TelcoSure FastAPI & gRPC Gateway application package."""  # WHY: Marks `app/` as a formal Python package so relative imports and ASGI discovery work reliably. | DOES: Exposes `app` package metadata. | HOW: Module `__doc__`. | NEXT: Expose clean package exports or load `app.main` via ASGI/module invocation.

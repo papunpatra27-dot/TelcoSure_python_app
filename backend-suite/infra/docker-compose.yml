@@ -1,0 +1,102 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: ${PG_DATABASE:-telcosure}
+      POSTGRES_USER: ${PG_USER:-telcosure_app}
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-dev_pg_pass}
+    ports: ["5432:5432"]
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./sql/001_postgres_partitions_pgvector.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+
+  pgbouncer:
+    image: edoburu/pgbouncer:1.23.1
+    environment:
+      DATABASE_URL: postgres://${PG_USER:-telcosure_app}:${PG_PASSWORD:-dev_pg_pass}@postgres:5432/${PG_DATABASE:-telcosure}
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 2000
+      DEFAULT_POOL_SIZE: 60
+    ports: ["6432:5432"]
+    depends_on: [postgres]
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-dev_mysql_pass}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-billing_ledger}
+      MYSQL_USER: ${MYSQL_USER:-ledger_svc}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-dev_mysql_pass}
+    ports: ["3306:3306"]
+    volumes:
+      - ./sql/002_mysql_billing_ledger.sql:/docker-entrypoint-initdb.d/002_init.sql:ro
+
+  mongodb:
+    image: mongo:8.0
+    ports: ["27017:27017"]
+    volumes:
+      - ./sql/003_mongodb_indexes.js:/docker-entrypoint-initdb.d/003_init.js:ro
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "2gb", "--maxmemory-policy", "allkeys-lru"]
+    ports: ["6379:6379"]
+
+  kafka:
+    image: bitnami/kafka:3.9
+    environment:
+      KAFKA_CFG_NODE_ID: 0
+      KAFKA_CFG_PROCESS_ROLES: broker,controller
+      KAFKA_CFG_CONTROLLER_QUORUM_VOTERS: 0@kafka:9093
+      KAFKA_CFG_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_CFG_CONTROLLER_LISTENER_NAMES: CONTROLLER
+    ports: ["9092:9092"]
+
+  envoy:
+    image: envoyproxy/envoy:v1.32-latest
+    ports: ["8080:8080"]
+    volumes:
+      - ./envoy-grpc-proxy.yaml:/etc/envoy/envoy.yaml:ro
+    depends_on: [fastapi-gateway, django-core, graphql-bff, ai-rag-orchestrator]
+
+  fastapi-gateway:
+    build:
+      context: ../services/fastapi_gateway
+    env_file: [../.env]
+    command: ["gunicorn", "app.main:app", "-k", "uvicorn.workers.UvicornWorker", "-w", "8", "-b", "0.0.0.0:8000"]
+    ports: ["8000:8000", "50051:50051"]
+    depends_on: [pgbouncer, redis, kafka]
+
+  django-core:
+    build:
+      context: ../services/django_core
+    env_file: [../.env]
+    ports: ["8001:8001"]
+    depends_on: [pgbouncer, mysql, mongodb, redis]
+
+  graphql-bff:
+    build:
+      context: ../services/graphql_bff
+    env_file: [../.env]
+    ports: ["4000:4000"]
+    depends_on: [pgbouncer, redis]
+
+  ai-rag-orchestrator:
+    build:
+      context: ../services/ai_rag_orchestrator
+    env_file: [../.env]
+    ports: ["8002:8002"]
+    depends_on: [pgbouncer]
+
+  prometheus:
+    image: prom/prometheus:v3.0.1
+    ports: ["9090:9090"]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.63
+    ports: ["16686:16686", "4317:4317"]
+
+volumes:
+  pg_data:
